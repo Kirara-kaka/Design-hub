@@ -1,6 +1,7 @@
 'use strict';
 const $ = sel => document.querySelector(sel);
 const icons = {
+  sliders:'M3 7h4 M11 7h10 M3 17h10 M17 17h4 M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   layers:'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
   grid:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   bookmark:'M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4-6 4z',
@@ -14,11 +15,10 @@ const icon=(name,size=20)=>'<svg aria-hidden="true" width="'+size+'" height="'+s
 document.querySelectorAll('i[data-icon]').forEach(n=>n.outerHTML=icon(n.dataset.icon,18));
 const html = val => String(val).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const main=$('main'), viewer=$('#viewer');
-const labels=['首页','播放页','设置页'];
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('dh:'+key))??def}catch{return def}};
 const write=(key,value)=>{try{localStorage.setItem('dh:'+key,JSON.stringify(value));return true}catch{return false}};
 const saved=new Set(read('saved',[]));
-let projects=[],current=0,screen=0,compare=false,onlySaved=false,pop=null,timer;
+let projects=[],current=0,screen="",album=false,compare=false,onlySaved=false,pop=null,timer;
 function notify(msg){
   const box=$('.toast');box.hidden=false;box.textContent=msg;
   clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2000);
@@ -33,19 +33,17 @@ function theme(light){
 }
 theme(read('theme','frappe')==='latte');
 $('#theme').onclick=()=>write('theme',theme(document.documentElement.dataset.theme!=='latte'));
-function list(){
-  const term=$('#query').value.trim().toLowerCase();
-  return projects.filter(p=>(!onlySaved||saved.has(p.repo))&&[p.name,p.repo,p.category].join(' ').toLowerCase().includes(term));
+const category=$('#category');
+const list=()=>Catalog.filter(projects,category.value,$('#query').value,onlySaved?saved:null);
+const titleOf=s=>s.title||s.type;
+const encodedPath=s=>s.path.split('/').map(encodeURIComponent).join('/');
+function image(p,i){
+  const s=p.screens[i];
+  const url=p.offline?.[i]||'https://raw.githubusercontent.com/'+p.repo+'/'+p.ref+'/'+encodedPath(s);
+  return '<img loading="lazy" alt="'+html(p.name+' · '+titleOf(s))+'" src="'+html(url)+'" referrerpolicy="no-referrer" decoding="async">';
 }
-function path(p,s){
-  return [p.repo,p.ref,...p.paths[s].split('/').map(encodeURIComponent)].join('/');
-}
-function image(p,s){
-  const url=p.offline?.[s]||'https://raw.githubusercontent.com/'+path(p,s);
-  return '<img alt="'+html(p.name+' · '+labels[s])+'" src="'+html(url)+'" referrerpolicy="no-referrer" decoding="async">';
-}
-function shot(p,s){
-  return '<button class="shot" data-zoom="'+p.id+','+s+'" aria-label="放大 '+html(p.name+labels[s])+'">'+image(p,s)+'</button>';
+function shot(p,i){
+  return '<button class="shot" data-zoom="'+p.id+','+i+'" aria-label="放大 '+html(p.name+' · '+titleOf(p.screens[i]))+'">'+image(p,i)+'</button>';
 }
 function mark(p){
   const active=saved.has(p.repo);
@@ -54,59 +52,82 @@ function mark(p){
 const pad=n=>String(n).padStart(2,'0');
 const count=(i,n)=>'<span class="position"><b>'+pad(i+1)+'</b> / '+pad(n)+'</span>';
 function showProject(p,all){
-  const idx=all.indexOf(p);
-  let dots=all.length<=7?'<div class="dots">'+all.map((a,i)=>'<button data-go="'+a.id+'" aria-label="'+html(a.name)+'" aria-current="'+(idx===i)+'"></button>').join('')+'</div>':count(idx,all.length);
+  const idx=all.indexOf(p),n=p.screens.length;
+  const dots=all.length<=7?'<div class="dots">'+all.map((a,i)=>'<button data-go="'+a.id+'" aria-label="'+html(a.name)+'" aria-current="'+(idx===i)+'"></button>').join('')+'</div>':count(idx,all.length);
+  const photos=album
+    ? '<div class="album">'+p.screens.map((s,i)=>'<figure>'+shot(p,i)+'<figcaption>'+html(titleOf(s))+'</figcaption></figure>').join('')+'</div>'
+    : '<div class="stage size'+Math.min(3,n)+'">'+p.screens.slice(0,3).map((_,i)=>shot(p,i)).join('')+'</div>';
+  const notes=p.screens.map(s=>s.note?'<p><b>'+html(titleOf(s))+'</b>'+html(s.note)+'</p>':'').join('');
   main.innerHTML=`<article class="project">
     <div class="headline"><div><h1 aria-live="polite">${html(p.name)}</h1>
     <div class="meta">${html(p.category)}<span>Android</span><a href="https://github.com/${p.repo}" target="_blank" rel="noopener">GitHub ${icon('up',15)}</a></div></div>
-    <div class="actions">${mark(p)}</div></div>
-    <div class="stage">${labels.map((_,s)=>shot(p,s)).join('')}</div>
+    <div class="actions">${n>3?`<button class="album-toggle" data-album aria-expanded="${album}">${icon(album?'layers':'grid',15)}${album?'收起':'全部 '+n+' 张'}</button>`:''}${mark(p)}</div></div>
+    ${photos}
     <div class="pager">${all.length<2?count(0,1):`<button data-step="-1" aria-label="上一个项目" class="round">${icon('left')}</button>${dots}<button data-step="1" aria-label="下一个项目" class="round next">${icon('right')}</button>`}</div>
-    <details><summary>设计观察 ${icon('down',18)}</summary>${p.notes.map((note,i)=>'<p><b>'+labels[i]+'</b>'+html(note)+'</p>').join('')}</details>
+    ${notes?`<details><summary>设计观察 ${icon('down',18)}</summary>${notes}</details>`:''}
   </article>`;
 }
-function showGallery(all){
-  main.innerHTML='<div class="categories">'+labels.map((l,i)=>'<button data-screen="'+i+'" aria-pressed="'+(i===screen)+'">'+l+'</button>').join('')+'</div><div class="gallery">'+
-  all.map(p=>'<figure>'+shot(p,screen)+'<figcaption class="caption"><button class="open" data-go="'+p.id+'">'+html(p.name)+'</button>'+mark(p)+'</figcaption></figure>').join('')+'</div>';
+function showGallery(all,types){
+  const group=Catalog.entries(all,screen);
+  main.innerHTML='<div class="categories" aria-label="页面类型">'+types.map((l,i)=>'<button data-screen="'+i+'" aria-pressed="'+(l===screen)+'">'+html(l)+'<small>'+Catalog.entries(all,l).length+'</small></button>').join('')+'</div><div class="gallery">'+
+    group.map(({id,s})=>{
+      const p=projects[id],item=p.screens[s];
+      return '<figure>'+shot(p,s)+'<figcaption class="caption"><button class="open" data-go="'+id+'"><span>'+html(p.name)+(item.title?'<small>'+html(item.title)+'</small>':'')+'</span></button>'+mark(p)+'</figcaption></figure>';
+    }).join('')+'</div>';
+  const strip=$('.categories'),active=strip.querySelector('[aria-pressed=true]');
+  strip.scrollLeft=active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2;
 }
 function render(){
   $('#byProject').setAttribute('aria-pressed',!compare);
   $('#byScreen').setAttribute('aria-pressed',compare);
   $('#saved').setAttribute('aria-pressed',onlySaved);
-  const all=list();
+  const all=list(),types=Catalog.types(all);
+  $('#categoryText').textContent=category.value||'全部分类';
+  $('#counts').textContent=all.length+' 个项目 · '+Catalog.count(all)+' 张截图';
   if(!all.length){
-    main.innerHTML='<p class="status">'+($('#query').value.trim()?'没有匹配的项目':'收藏的项目会出现在这里')+'</p><button class="primary" data-reset>查看全部项目</button>';
+    main.innerHTML='<p class="status">'+(onlySaved&&!saved.size?'收藏的项目会出现在这里':'当前筛选下没有匹配的项目')+'</p><button class="primary" data-reset>查看全部项目</button>';
     return;
   }
-  const p=all.find(a=>a.id===current)||all[0];current=p.id;
-  if(compare)showGallery(all);else showProject(p,all);
+  if(!types.includes(screen))screen=types[0];
+  const p=all.find(a=>a.id===current)||all[0];
+  if(current!==p.id||p.screens.length<=3)album=false;
+  current=p.id;
+  if(compare)showGallery(all,types);else showProject(p,all);
+}
+function sequence(){
+  return compare?Catalog.entries(list(),screen):Catalog.entries([projects[current]]);
 }
 function step(delta){
   const all=list();if(!all.length)return;
   if(pop){
-    if(compare){
-      const idx=all.findIndex(p=>p.id===pop.id);
-      pop.id=all[(idx+delta+all.length)%all.length].id;
-    }else pop.s=(pop.s+delta+labels.length)%labels.length;
+    const slides=sequence(),idx=slides.findIndex(o=>o.id===pop.id&&o.s===pop.s);
+    pop=slides[(idx+delta+slides.length)%slides.length];
     drawZoom();return;
   }
-  if(compare)screen=(screen+delta+labels.length)%labels.length;
-  else current=all[(all.findIndex(p=>p.id===current)+delta+all.length)%all.length].id;
+  if(compare){
+    const types=Catalog.types(all);
+    screen=types[(types.indexOf(screen)+delta+types.length)%types.length];
+  }else{
+    current=all[(all.findIndex(p=>p.id===current)+delta+all.length)%all.length].id;
+    album=false;
+  }
   render();
 }
 function drawZoom(){
-  const {id,s}=pop,p=projects[id];
-  const title=compare?labels[s]:p.name, caption=compare?p.name:labels[s];
-  const url='https://github.com/'+p.repo+'/blob/'+p.ref+'/'+p.paths[s].split('/').map(encodeURIComponent).join('/');
-  viewer.innerHTML=`<div class="viewbar"><button class="round" data-close aria-label="关闭">${icon('close')}</button><h2>${html(title)}</h2>
+  const {id,s}=pop,p=projects[id],item=p.screens[s],slides=sequence();
+  const idx=slides.findIndex(o=>o.id===id&&o.s===s);
+  const url='https://github.com/'+p.repo+'/blob/'+p.ref+'/'+encodedPath(item);
+  const btn=(dir,name)=>slides.length===1?'':`<button class="round" data-step="${dir}" aria-label="${name}">${icon(dir<0?'left':'right')}</button>`;
+  viewer.innerHTML=`<div class="viewbar"><button class="round" data-close aria-label="关闭">${icon('close')}</button><h2>${html(p.name)}</h2>
     <a href="${url}" target="_blank" rel="noopener" aria-label="查看截图来源">${icon('up')}</a></div>
     <div class="full">${image(p,s)}</div>
-    <div class="switcher"><button class="round" data-step="-1" aria-label="上一张">${icon('left')}</button><span aria-live="polite">${html(caption)}</span><button class="round" data-step="1" aria-label="下一张">${icon('right')}</button></div>`;
+    <div class="switcher">${btn(-1,'上一张')}<span aria-live="polite">${html(titleOf(item))}　${idx+1} / ${slides.length}</span>${btn(1,'下一张')}</div>`;
 }
 viewer.onclose=()=>pop=null;
 function reset(){
-  onlySaved=false;compare=false;current=0;screen=0;$('#filter').hidden=true;$('#query').value='';render();
+  onlySaved=false;compare=false;album=false;current=0;screen='';category.value='';$('#filter').hidden=true;$('#query').value='';render();
 }
+category.onchange=()=>{album=false;render()};
 $('#home').onclick=reset;
 $('#saved').onclick=()=>{onlySaved=!onlySaved;render()};
 $('#byProject').onclick=()=>{compare=false;render()};
@@ -134,6 +155,7 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT')return;
   if(e.target.tagName==='INPUT'){if(e.key==='Escape')$('#dismiss').click();return}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
 });
@@ -146,14 +168,15 @@ document.addEventListener('click',e=>{
     const [id,s]=d.zoom.split(',').map(Number);pop={id,s};drawZoom();viewer.showModal();
   }
   if('step'in d)step(+d.step);
-  if('go'in d){current=+d.go;compare=false;render();window.scrollTo(0,0)}
-  if('screen'in d){screen=+d.screen;render()}
+  if('go'in d){current=+d.go;compare=false;album=false;render();window.scrollTo(0,0)}
+  if('album'in d){album=!album;render()}
+  if('screen'in d){screen=Catalog.types(list())[+d.screen];render()}
   if('save'in d){
     const repo=projects[+d.save].repo,on=!saved.has(repo);
     if(on)saved.add(repo);else saved.delete(repo);
     const persisted=write('saved',[...saved]);
     notify(!persisted?'仅在本次浏览中生效':on?'已收藏到此浏览器':'已取消收藏');
-    if(onlySaved)render();else b.replaceWith(makeMark(projects[+d.save]));
+    if(onlySaved)render();else document.querySelectorAll('[data-save="'+d.save+'"]').forEach(el=>el.replaceWith(makeMark(projects[+d.save])));
   }
 });
 function makeMark(p){
@@ -162,12 +185,16 @@ function makeMark(p){
 async function init(){
   try {
     const data=window.DESIGN_HUB_PREVIEW??await fetch('./data/projects.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
-    projects=data.map((p,id)=>{
-      if(!/^[\w.-]+\/[\w.-]+$/.test(p.repo)||! /^[a-f0-9]{40}$/.test(p.ref)||p.paths.length!==3||p.notes.length!==3)throw Error('invalid project');
-      return {...p,id};
-    });
+    projects=Catalog.validate(data);
+    category.add(new Option('全部分类',''));
+    for(const value of Catalog.categories(projects)){
+      const n=projects.filter(p=>p.category===value).length;
+      category.add(new Option(value+' · '+n,value));
+    }
+    $('.catalog-bar').hidden=false;
     render();
-  }catch{
+  }catch(error){
+    console.error(error);
     main.innerHTML='<p class="status">未能加载项目数据，请刷新页面重试。</p>';
   }
 }

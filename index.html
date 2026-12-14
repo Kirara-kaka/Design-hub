@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#303446">
   <title>Design Hub · 界面图鉴</title>
   <link rel="stylesheet" href="styles.css">
+  <script defer src="catalog.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -32,7 +33,13 @@
     </div>
     <button id="saved" class="saves" aria-pressed="false"><i data-icon="bookmark"></i>收藏</button>
   </header>
-  <div id="filter" hidden><input id="query" type="search" aria-label="搜索项目名称、作者或类别" placeholder="搜索项目名称、作者或类别" autocomplete="off"><button id="dismiss">收起</button></div>
+  <div id="filter" hidden><input id="query" type="search" aria-label="搜索项目、分类或页面" placeholder="搜索项目、分类或页面" autocomplete="off"><button id="dismiss">收起</button></div>
+  <div class="catalog-bar" hidden>
+    <label class="choose"><i data-icon="sliders"></i><span id="categoryText">全部分类</span><i data-icon="down"></i>
+      <select id="category" aria-label="项目分类"></select>
+    </label>
+    <span id="counts" aria-live="polite"></span>
+  </div>
   <main><p class="status">正在打开图鉴…</p></main>
   <dialog id="viewer" aria-label="截图预览"></dialog>
   <div role="status" class="toast" hidden></div>

@@ -1,50 +1,153 @@
 [
   {
+    "repo": "Muhammedahmed18/YumeList",
+    "ref": "9769ddf3aa724007278ab4033399e9aaf91d67d5",
+    "name": "YumeList",
+    "category": "追番记录",
+    "screens": [
+      {
+        "type": "首页",
+        "title": "发现首页",
+        "path": "screenshots/04-home.jpeg",
+        "note": "上方用四个入口组织功能，下方把封面留给今天更新的作品。留意你先看到导航还是作品。"
+      },
+      {
+        "type": "列表页",
+        "title": "在看番剧",
+        "path": "screenshots/05-anime-list.jpeg",
+        "note": "每行右侧的 +1 保持对齐。即使标题长短不同，也能沿着同一列修改进度。"
+      },
+      {
+        "type": "详情页",
+        "title": "番剧详情",
+        "path": "screenshots/07-details.jpeg",
+        "note": "海报右边集中展示播出状态和观看状态，下方把评分、排名等数字排成一行。"
+      },
+      {
+        "type": "列表页",
+        "title": "在读漫画",
+        "path": "screenshots/06-manga-list.jpeg",
+        "note": "比较番剧列表和漫画列表。封面、名称与按钮的位置不变，集数换成了章节数。"
+      },
+      {
+        "type": "发现页",
+        "title": "当季新番",
+        "path": "screenshots/08-seasonal.jpeg",
+        "note": "三列封面缩短了标题可用的宽度，评分叠在封面上。试试分别靠标题和图像找作品。"
+      },
+      {
+        "type": "日历页",
+        "title": "每周放送",
+        "path": "screenshots/09-calendar.jpeg",
+        "note": "顶部用一行星期筛选，播出时间直接跟在每部作品下方。留意它怎样处理同一天的多部作品。"
+      }
+    ]
+  },
+  {
     "repo": "Purehi/TheMusicApp",
     "ref": "e73c8feaf2a04b531a620456fbf6f537982b0f46",
-    "paths": [
-      "screenshots/Home_Light.png",
-      "screenshots/Player_Light.png",
-      "screenshots/Settings_Light.png"
-    ],
     "name": "The Music App",
     "category": "音乐播放器",
-    "notes": [
-      "首页把两行大标题、斜放的专辑和圆形封面排在一起。先只看轮廓，试试能否分清主推专辑和最近播放。",
-      "播放页把封面摆正，波浪形进度条与下方的圆形控件用了相近的暖色。",
-      "设置页保留了暖色底，分组内部由窄缝分隔。对比首页，哪些视觉线索仍然一致？"
+    "screens": [
+      {
+        "type": "首页",
+        "path": "screenshots/Home_Light.png",
+        "note": "首页把两行大标题、斜放的专辑和圆形封面排在一起。先只看轮廓，试试能否分清主推专辑和最近播放。"
+      },
+      {
+        "type": "播放页",
+        "path": "screenshots/Player_Light.png",
+        "note": "播放页把封面摆正，波浪形进度条与下方的圆形控件用了相近的暖色。"
+      },
+      {
+        "type": "设置页",
+        "path": "screenshots/Settings_Light.png",
+        "note": "设置页保留了暖色底，分组内部由窄缝分隔。对比首页，哪些视觉线索仍然一致？"
+      }
+    ]
+  },
+  {
+    "repo": "HuzaifaKhalid1311/DropSauce",
+    "ref": "7313b06576dc1511deac61de9eaa6694352bef24",
+    "name": "DropSauce",
+    "category": "阅读",
+    "screens": [
+      {
+        "type": "首页",
+        "title": "收藏书架",
+        "path": "assets/main_favorites-preview.webp",
+        "note": "置顶书籍单独成组。状态筛选、阅读进度和封面同时出现时，哪一行最容易找到？"
+      },
+      {
+        "type": "详情页",
+        "title": "漫画详情",
+        "path": "assets/manga_details_page-preview.webp",
+        "note": "封面延伸为顶部的模糊背景。下方用数字和波浪进度条重复表达阅读位置。"
+      },
+      {
+        "type": "设置页",
+        "title": "设置",
+        "path": "assets/settings-preview.webp",
+        "note": "每行左侧用圆形图标区分功能。比较音乐应用的设置页，看看多种颜色是否更方便定位。"
+      },
+      {
+        "type": "列表页",
+        "title": "章节目录",
+        "path": "assets/chapters_list-preview.webp",
+        "note": "章节号和日期排成两行。当前章节用左侧短线和蓝色文字一起标记，便于在长列表里找回。"
+      },
+      {
+        "type": "阅读页",
+        "title": "小说正文",
+        "path": "assets/novel_reading_ui-preview.webp",
+        "note": "深色底上保留大段正文，顶部显示章节信息，底部工具栏把滑杆和切章操作放在一起。"
+      }
     ]
   },
   {
     "repo": "cromaguy/Rhythm",
     "ref": "a5d230d5fe7dfb4b056a8158357bed826f0a84ea",
-    "paths": [
-      "assets/ScreenShots/Phone/Home.png",
-      "assets/ScreenShots/Phone/Player.png",
-      "assets/ScreenShots/Phone/Settings.png"
-    ],
     "name": "Rhythm",
     "category": "音乐播放器",
-    "notes": [
-      "推荐歌曲的文案压在大图下沿，最近播放则缩成列表。试着找出页面里最先吸引你的一块。",
-      "封面上下的内凹曲线很醒目。对比其他播放器，看看你能否同样快地找到播放按钮。",
-      "同一组设置用相同的图标底色。底部迷你播放器在切换页面后仍占据一个固定位置。"
+    "screens": [
+      {
+        "type": "首页",
+        "path": "assets/ScreenShots/Phone/Home.png",
+        "note": "推荐歌曲的文案压在大图下沿，最近播放则缩成列表。试着找出页面里最先吸引你的一块。"
+      },
+      {
+        "type": "播放页",
+        "path": "assets/ScreenShots/Phone/Player.png",
+        "note": "封面上下的内凹曲线很醒目。对比其他播放器，看看你能否同样快地找到播放按钮。"
+      },
+      {
+        "type": "设置页",
+        "path": "assets/ScreenShots/Phone/Settings.png",
+        "note": "同一组设置用相同的图标底色。底部迷你播放器在切换页面后仍占据一个固定位置。"
+      }
     ]
   },
   {
     "repo": "Shahdullah/NomaTune",
     "ref": "50e1118a8adc5a56029d3d25f84340ef5a8f3a1e",
-    "paths": [
-      "screenshots/home.jpeg",
-      "screenshots/now_playing.jpeg",
-      "screenshots/settings.jpeg"
-    ],
     "name": "NomaTune",
     "category": "音乐播放器",
-    "notes": [
-      "上方用大图横排展示推荐，下方用小封面排出继续收听的内容。两种尺寸给了不同的浏览节奏。",
-      "白边封面和浅色暂停键在深色底上很醒目。和首页相比，色彩集中到了哪里？",
-      "左侧的浅蓝图标排成一列。试着只读主标题，再看看每行下面的说明是否有帮助。"
+    "screens": [
+      {
+        "type": "首页",
+        "path": "screenshots/home.jpeg",
+        "note": "上方用大图横排展示推荐，下方用小封面排出继续收听的内容。两种尺寸给了不同的浏览节奏。"
+      },
+      {
+        "type": "播放页",
+        "path": "screenshots/now_playing.jpeg",
+        "note": "白边封面和浅色暂停键在深色底上很醒目。和首页相比，色彩集中到了哪里？"
+      },
+      {
+        "type": "设置页",
+        "path": "screenshots/settings.jpeg",
+        "note": "左侧的浅蓝图标排成一列。试着只读主标题，再看看每行下面的说明是否有帮助。"
+      }
     ]
   }
 ]
