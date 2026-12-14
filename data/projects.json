@@ -1,0 +1,50 @@
+[
+  {
+    "repo": "Purehi/TheMusicApp",
+    "ref": "e73c8feaf2a04b531a620456fbf6f537982b0f46",
+    "paths": [
+      "screenshots/Home_Light.png",
+      "screenshots/Player_Light.png",
+      "screenshots/Settings_Light.png"
+    ],
+    "name": "The Music App",
+    "category": "音乐播放器",
+    "notes": [
+      "首页把两行大标题、斜放的专辑和圆形封面排在一起。先只看轮廓，试试能否分清主推专辑和最近播放。",
+      "播放页把封面摆正，波浪形进度条与下方的圆形控件用了相近的暖色。",
+      "设置页保留了暖色底，分组内部由窄缝分隔。对比首页，哪些视觉线索仍然一致？"
+    ]
+  },
+  {
+    "repo": "cromaguy/Rhythm",
+    "ref": "a5d230d5fe7dfb4b056a8158357bed826f0a84ea",
+    "paths": [
+      "assets/ScreenShots/Phone/Home.png",
+      "assets/ScreenShots/Phone/Player.png",
+      "assets/ScreenShots/Phone/Settings.png"
+    ],
+    "name": "Rhythm",
+    "category": "音乐播放器",
+    "notes": [
+      "推荐歌曲的文案压在大图下沿，最近播放则缩成列表。试着找出页面里最先吸引你的一块。",
+      "封面上下的内凹曲线很醒目。对比其他播放器，看看你能否同样快地找到播放按钮。",
+      "同一组设置用相同的图标底色。底部迷你播放器在切换页面后仍占据一个固定位置。"
+    ]
+  },
+  {
+    "repo": "Shahdullah/NomaTune",
+    "ref": "50e1118a8adc5a56029d3d25f84340ef5a8f3a1e",
+    "paths": [
+      "screenshots/home.jpeg",
+      "screenshots/now_playing.jpeg",
+      "screenshots/settings.jpeg"
+    ],
+    "name": "NomaTune",
+    "category": "音乐播放器",
+    "notes": [
+      "上方用大图横排展示推荐，下方用小封面排出继续收听的内容。两种尺寸给了不同的浏览节奏。",
+      "白边封面和浅色暂停键在深色底上很醒目。和首页相比，色彩集中到了哪里？",
+      "左侧的浅蓝图标排成一列。试着只读主标题，再看看每行下面的说明是否有帮助。"
+    ]
+  }
+]
