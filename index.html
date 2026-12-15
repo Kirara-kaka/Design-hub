@@ -7,9 +7,9 @@
   <meta name="description" content="收藏 Android 应用的界面设计，按项目看全貌，按页面比较布局和交互。">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <title>Design Hub · 界面图鉴</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=motion4">
   <script defer src="catalog.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=motion4"></script>
 </head>
 <body>
   <header>
@@ -25,7 +25,7 @@
       </svg>
       Design Hub
     </button>
-    <nav aria-label="浏览方式">
+    <nav aria-label="浏览方式"><span id="capsule" aria-hidden="true"></span>
       <button id="overview" aria-pressed="false"><i data-icon="overview"></i>总览</button>
       <button id="byProject" aria-pressed="true"><i data-icon="layers"></i>按项目</button>
       <button id="byScreen" aria-pressed="false"><i data-icon="grid"></i>按页面</button>
@@ -53,9 +53,9 @@
     </div>
     <p id="backupStatus" role="status" hidden></p>
   </details>
-  <main><p class="status">正在打开图鉴…</p></main>
+  <div class="motion-window"><main><p class="status">正在打开图鉴…</p></main></div>
   <dialog id="categoryPicker" aria-labelledby="pickerTitle">
-    <div class="picker-body">
+    <div class="picker-body"><div class="grip" aria-hidden="true"></div>
       <div class="picker-title"><h2 id="pickerTitle">项目分类</h2><button class="round" id="closePicker" aria-label="关闭分类"><i data-icon="close"></i></button></div>
       <div id="choices"></div>
     </div>
