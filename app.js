@@ -19,7 +19,11 @@ const html = val => String(val).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','
 const main=$('main'), viewer=$('#viewer');
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('dh:'+key))??def}catch{return def}};
 const write=(key,value)=>{try{localStorage.setItem('dh:'+key,JSON.stringify(value));return true}catch{return false}};
-const saved=new Set(read('saved',[]));
+function localFavorites(){
+  try{return new Set(Catalog.savedRepos(read('saved',[])))}
+  catch{return new Set()}
+}
+let saved=localFavorites();
 let projects=[],current=0,screen="",album=false,mode='byProject',onlySaved=false,pop=null,timer;
 function notify(msg){
   const box=$('.toast');box.hidden=false;box.textContent=msg;
@@ -43,8 +47,8 @@ const titleOf=s=>s.title||s.type;
 const encodedPath=s=>s.path.split('/').map(encodeURIComponent).join('/');
 function image(p,i){
   const s=p.screens[i];
-  const url=p.offline?.[i]||'https://raw.githubusercontent.com/'+p.repo+'/'+p.ref+'/'+encodedPath(s);
-  return '<img loading="lazy" alt="'+html(p.name+' · '+titleOf(s))+'" src="'+html(url)+'" referrerpolicy="no-referrer" decoding="async">';
+  const url=window.DESIGN_HUB_PREVIEW&&p.offline?.[i]||'https://raw.githubusercontent.com/'+p.repo+'/'+p.ref+'/'+encodedPath(s);
+  return '<img data-project="'+p.id+'" data-shot="'+i+'" loading="lazy"  alt="'+html(p.name+' · '+titleOf(s))+'" src="'+html(url)+'" referrerpolicy="no-referrer" decoding="async">';
 }
 function shot(p,i){
   return '<button class="shot" data-zoom="'+p.id+','+i+'" aria-label="放大 '+html(p.name+' · '+titleOf(p.screens[i]))+'">'+image(p,i)+'</button>';
@@ -97,6 +101,9 @@ function showGallery(all,types){
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===mode));
   $('#saved').setAttribute('aria-pressed',onlySaved);
+  $('#backup').hidden=!onlySaved;
+  if(!onlySaved)$('#backup').open=false;
+  $('#exportSaved').disabled=!saved.size;
   const all=list(),types=Catalog.types(all);
   $('#categoryText').textContent=category.value||'全部分类';
   $('#counts').textContent=all.length+' 个项目 · '+Catalog.count(all)+' 张截图';
@@ -184,6 +191,27 @@ choices.onkeydown=e=>{
 };
 $('#home').onclick=()=>{mode='byProject';reset()};
 $('#saved').onclick=()=>{onlySaved=!onlySaved;overviewY=0;render()};
+// Remember the previous gallery for the browser / Android Back action.
+function openProject(id){
+  if(mode!=='byProject'){
+    try{
+      history.replaceState({view:mode,y:window.scrollY,screen},'');
+      history.pushState({view:'byProject',repo:projects[id].repo},'');
+    }catch{} // Some local file viewers do not support history.
+  }
+  current=id;album=false;changeMode('byProject');$('#byProject').focus({preventScroll:true});
+}
+window.addEventListener('popstate',e=>{
+  const state=e.state;
+  if(!state||!['overview','byScreen','byProject'].includes(state.view))return;
+  if(viewer.open)viewer.close();
+  if(picker.open)picker.close();
+  const p=projects.find(p=>p.repo===state.repo);
+  if(p)current=p.id;
+  if(state.screen)screen=state.screen;
+  album=false;mode=state.view;render();
+  window.scrollTo(0,state.y||0);
+});
 function changeMode(next){
   if(mode==='overview')overviewY=window.scrollY;
   mode=next;
@@ -199,8 +227,15 @@ $('#query').oninput=()=>{overviewY=0;render()};
 $('#dismiss').onclick=()=>{overviewY=0;$('#query').value='';$('#filter').hidden=true;render();$('#search').focus()};
 document.addEventListener('error',e=>{
   if(e.target.tagName!=='IMG')return;
+  const img=e.target,p=projects[+img.dataset.project],item=p?.screens[+img.dataset.shot];
+  if(item&&!img.dataset.retried){
+    img.dataset.retried='yes';
+    img.src='https://cdn.jsdelivr.net/gh/'+p.repo+'@'+p.ref+'/'+encodedPath(item);
+    return;
+  }
   const span=document.createElement('span');span.className='missing';
-  span.textContent=e.target.alt+' · 图片加载失败，请从来源查看';e.target.replaceWith(span);
+  span.textContent=img.closest('.mini')?'暂无预览':img.closest('.full')?'图片加载失败，可点右上角查看原图':'图片未载入 · 点按重试';
+  span.title=img.alt;img.replaceWith(span);
 },true);
 let start=null,stopTap=0;
 document.addEventListener('touchstart',e=>{
@@ -227,13 +262,14 @@ document.addEventListener('click',e=>{
     const [id,s]=d.zoom.split(',').map(Number);pop={id,s};drawZoom();viewer.showModal();
   }
   if('step'in d)step(+d.step);
-  if('go'in d){current=+d.go;album=false;changeMode('byProject');$('#byProject').focus({preventScroll:true})}
+  if('go'in d)openProject(+d.go);
   if('album'in d){album=!album;render()}
   if('screen'in d){screen=Catalog.types(list())[+d.screen];render()}
   if('save'in d){
     const repo=projects[+d.save].repo,on=!saved.has(repo);
     if(on)saved.add(repo);else saved.delete(repo);
     const persisted=write('saved',[...saved]);
+    $('#backupStatus').hidden=true;
     notify(!persisted?'仅在本次浏览中生效':on?'已收藏到此浏览器':'已取消收藏');
     if(onlySaved)render();else document.querySelectorAll('[data-save="'+d.save+'"]').forEach(el=>el.replaceWith(makeMark(projects[+d.save])));
   }
@@ -241,15 +277,53 @@ document.addEventListener('click',e=>{
 function makeMark(p){
   const wrapper=document.createElement('div');wrapper.innerHTML=mark(p);return wrapper.firstElementChild;
 }
+function backupMessage(message){
+  const status=$('#backupStatus');status.textContent=message;status.hidden=false;
+}
+$('#backup').ontoggle=()=>{$('#backupStatus').hidden=true};
+$('#exportSaved').onclick=()=>{
+  const data=JSON.stringify(Catalog.backup([...saved]),null,2);
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;
+  link.download='Design-Hub-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  backupMessage('已请求下载 '+saved.size+' 个收藏，请在浏览器下载记录里确认。');
+};
+$('#importSaved').onclick=()=>$('#backupFile').click();
+$('#backupFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';
+  if(!file)return;
+  if(file.size>2*1024*1024)return backupMessage('备份过大，请选择 2 MB 以内的 JSON 文件。');
+  try{
+    const doc=JSON.parse(await file.text());
+    const merged=Catalog.mergeBackup([...saved],doc,projects);
+    const added=merged.length-saved.size;
+    const known=new Set(projects.map(p=>p.repo)),other=merged.filter(repo=>!known.has(repo)).length;
+    const persisted=write('saved',merged);
+    saved=new Set(merged);render();
+    backupMessage('已合并，新增 '+added+' 个收藏。'+(other?'其中 '+other+' 个项目暂未收录，已保留。':'')+
+      (persisted?'':'浏览器禁止存储，合并结果仅本次有效。'));
+  }catch{backupMessage('无法读取这份备份。请选择 Design Hub 导出的 JSON 文件。')}
+};
+window.addEventListener('storage',e=>{
+  if(e.key!=='dh:saved'&&e.key!==null)return;
+  saved=localFavorites();
+  if(viewer.open)viewer.close();
+  if(projects.length)render();
+});
 async function init(){
   try {
-    const data=window.DESIGN_HUB_PREVIEW??await fetch('./data/projects.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
-    projects=Catalog.validate(data);
+    main.innerHTML='<p class="status">正在打开图鉴…</p>';
+    const response=window.DESIGN_HUB_PREVIEW?null:await fetch('./data/projects.json',{cache:'no-cache'});
+    if(response&&!response.ok)throw Error(response.status);
+    projects=Catalog.validate(window.DESIGN_HUB_PREVIEW??await response.json());
     $('.catalog-bar').hidden=false;
     render();
   }catch(error){
     console.error(error);
-    main.innerHTML='<p class="status">未能加载项目数据，请刷新页面重试。</p>';
+    main.innerHTML='<p class="status">未能加载项目清单，请检查网络。</p><button class="primary" id="retry">重新加载</button>';
+    $('#retry').onclick=init;
   }
 }
 init();

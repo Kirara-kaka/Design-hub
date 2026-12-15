@@ -51,3 +51,18 @@ test('分类面板按项目数计数，保留无结果分类，忽略当前所�
   assert.deepEqual([...C.categoryCounts(all,matches)],[['追番记录',0],['阅读',2],['音乐',0]]);
   assert.equal(C.categoryCounts(all,all).get('追番记录'),1);
 });
+test('收藏备份可以往返，导入自动去重且保留暂时未收录的项目',()=>{
+  const doc=JSON.parse(JSON.stringify(C.backup(['TEST/BOOK','test/list','old/hidden'])));
+  const merged=C.mergeBackup(['test/single','test/book'],doc,data);
+  assert.deepEqual(merged,['test/single','test/book','test/list','old/hidden']);
+  assert.deepEqual(C.mergeBackup(merged,doc,data),merged);
+  assert.deepEqual(C.filter(data,'','',new Set(merged)),data);
+});
+test('无效备份整体拒绝，不能破坏已有收藏',()=>{
+  const original=['test/list'],doc=C.backup(['test/book']);
+  for(const value of [null,[],{...doc,version:2},{...doc,format:'other'},{...doc,repositories:null},
+    {...doc,repositories:['test/book','../a/../../b']},{...doc,repositories:['a/..']}]){
+    assert.throws(()=>C.mergeBackup(original,value,data));
+  }
+  assert.deepEqual(original,['test/list']);
+});

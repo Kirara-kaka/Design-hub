@@ -3,12 +3,25 @@
 // independent of array order or the number of matching entries in one project.
 const Catalog = (() => {
   const text = value => typeof value === 'string' && value.trim() !== '' && value.trim() === value;
+  const repoName = value => text(value) && /^[\w-]+\/[\w.-]+$/.test(value) && !/^\.{1,2}$/.test(value.split('/')[1]);
+  function savedRepos(value) {
+    if(!Array.isArray(value) || value.some(repo=>!repoName(repo)))throw Error('无效的收藏清单');
+    return [...new Map(value.map(repo=>[repo.toLowerCase(),repo])).values()];
+  }
+  function backup(repos) {
+    return {format:'design-hub',version:1,repositories:savedRepos(repos)};
+  }
+  function mergeBackup(current,doc,projects) {
+    if(doc?.format!=='design-hub'||doc.version!==1)throw Error('不支持的收藏格式');
+    const names=new Map(projects.map(p=>[p.repo.toLowerCase(),p.repo]));
+    return savedRepos([...current,...savedRepos(doc.repositories)]).map(repo=>names.get(repo.toLowerCase())||repo);
+  }
   function validate(projects) {
     if (!Array.isArray(projects) || !projects.length) throw Error('项目清单为空');
     const seen = new Set();
     projects.forEach((p, i) => {
       const key = p?.repo || '项目 ' + (i + 1);
-      if (!text(p?.repo) || !/^[\w-]+\/[\w.-]+$/.test(p.repo) || /^\.{1,2}$/.test(p.repo.split('/')[1])) throw Error('仓库名无效 · '+key);
+      if (!repoName(p?.repo)) throw Error('仓库名无效 · '+key);
       if (seen.has(p.repo.toLowerCase())) throw Error('重复项目 · ' + key);
       seen.add(p.repo.toLowerCase());
       if (!text(p.name) || !text(p.category) || !/^[a-f0-9]{40}$/.test(p.ref)) throw Error('项目字段无效 · ' + key);
@@ -44,6 +57,6 @@ const Catalog = (() => {
       (!category || p.category===category) && (!saved || saved.has(p.repo)) &&
       [p.name,p.repo,p.category,...p.screens.flatMap(s=>[s.type,s.title||''])].some(t=>t.toLowerCase().includes(term)));
   }
-  return {validate, count, categories, categoryCounts, types, entries, filter};
+  return {validate, savedRepos, backup, mergeBackup, count, categories, categoryCounts, types, entries, filter};
 })();
 if (typeof module !== 'undefined') module.exports=Catalog;

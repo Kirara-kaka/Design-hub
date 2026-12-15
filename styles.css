@@ -67,7 +67,8 @@ details[open] summary svg{transform:rotate(180deg)}
 details p{padding:0 17px 16px;font-size:14px;line-height:1.65;color:var(--muted)}
 details b{color:var(--text);font-weight:600;margin-right:8px}
 .categories{display:flex;gap:7px;margin:24px 0 18px;flex-wrap:wrap}
-.categories button,.primary{background:var(--panel);padding:0 18px}
+.categories button{background:var(--panel);padding:0 18px}
+.primary{padding:0 18px}
 .gallery{display:grid;grid-template-columns:1fr 1fr;gap:24px 14px}
 .gallery .shot{aspect-ratio:9/20}
 .caption{display:flex;align-items:center;margin-top:6px;gap:4px}
@@ -258,3 +259,20 @@ dialog::backdrop{background:var(--mantle)}
   #categoryPicker[open]{animation:reveal .18s ease-out}
   @keyframes reveal{from{transform:translateY(12px);opacity:.55}}
 }
+
+/* Only show transfer controls while browsing favorites. */
+#backup{max-width:550px;margin:8px auto 16px;border-radius:20px;background:var(--mantle)}
+#backup summary{padding:13px 17px;color:var(--cool)}
+#backup p{padding-bottom:12px}
+#backupStatus{padding-top:0;color:var(--cool)}
+.backup-actions{display:flex;gap:8px;padding:0 16px 16px}
+.backup-actions button{flex:1;padding:0 8px}
+#exportSaved{background:var(--panel);color:var(--text)}
+#exportSaved:disabled{opacity:.55;cursor:default}
+#backup[open]~main .project{min-height:0}
+#retry{margin-top:14px}
+.mini .missing{display:grid;align-content:center;overflow-wrap:anywhere}
+.shot .missing{font-size:clamp(11px,2.8vw,14px);overflow-wrap:anywhere}
+.full .missing{text-align:center}
+.shot img,.mini img{background:var(--mantle)}
+@media(min-width:820px){#backup{max-width:1140px} .backup-actions{max-width:355px}}
