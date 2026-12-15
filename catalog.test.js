@@ -45,3 +45,9 @@ test('拒绝重复仓库、重复图片、空图集、路径穿越、缺失页�
   }
   assert.throws(()=>C.validate([{...a,ref:'main'}]));
 });
+test('分类面板按项目数计数，保留无结果分类，忽略当前所选分类',()=>{
+  const all=C.validate([...data,make('other',['列表页'],'阅读')]);
+  const matches=C.filter(all,'','列表页',new Set(['test/book','test/other','test/single']));
+  assert.deepEqual([...C.categoryCounts(all,matches)],[['追番记录',0],['阅读',2],['音乐',0]]);
+  assert.equal(C.categoryCounts(all,all).get('追番记录'),1);
+});

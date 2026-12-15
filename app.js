@@ -1,6 +1,8 @@
 'use strict';
 const $ = sel => document.querySelector(sel);
 const icons = {
+  overview:'M3 4h10v16H3z M17 4h4v6h-4z M17 14h4v6h-4z',
+  check:'M4 12l5 5L20 6',
   sliders:'M3 7h4 M11 7h10 M3 17h10 M17 17h4 M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   layers:'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',
   grid:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
@@ -18,7 +20,7 @@ const main=$('main'), viewer=$('#viewer');
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('dh:'+key))??def}catch{return def}};
 const write=(key,value)=>{try{localStorage.setItem('dh:'+key,JSON.stringify(value));return true}catch{return false}};
 const saved=new Set(read('saved',[]));
-let projects=[],current=0,screen="",album=false,compare=false,onlySaved=false,pop=null,timer;
+let projects=[],current=0,screen="",album=false,mode='byProject',onlySaved=false,pop=null,timer;
 function notify(msg){
   const box=$('.toast');box.hidden=false;box.textContent=msg;
   clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2000);
@@ -33,8 +35,10 @@ function theme(light){
 }
 theme(read('theme','frappe')==='latte');
 $('#theme').onclick=()=>write('theme',theme(document.documentElement.dataset.theme!=='latte'));
-const category=$('#category');
-const list=()=>Catalog.filter(projects,category.value,$('#query').value,onlySaved?saved:null);
+const category=$('#category'),picker=$('#categoryPicker'),choices=$('#choices');
+const desktop=matchMedia('(min-width:820px)');
+let overviewY=0;
+const list=(value=category.value)=>Catalog.filter(projects,value,$('#query').value,onlySaved?saved:null);
 const titleOf=s=>s.title||s.type;
 const encodedPath=s=>s.path.split('/').map(encodeURIComponent).join('/');
 function image(p,i){
@@ -51,6 +55,19 @@ function mark(p){
 }
 const pad=n=>String(n).padStart(2,'0');
 const count=(i,n)=>'<span class="position"><b>'+pad(i+1)+'</b> / '+pad(n)+'</span>';
+function showOverview(all){
+  main.innerHTML='<section class="overview" aria-label="项目总览">'+all.map(p=>{
+    const n=p.screens.length,preview=p.screens.slice(0,3);
+    return `<article class="tile">
+      <button data-go="${p.id}" aria-label="查看 ${html(p.name)}，${html(p.category)}，${n} 张截图">
+        <span class="mini size${preview.length}">${preview.map((_,i)=>image(p,i)).join('')}</span>
+        <span class="tile-name">${html(p.name)}</span>
+        <span class="tile-meta">${html(p.category)} · ${n} 张</span>
+      </button>
+      ${mark(p)}
+    </article>`;
+  }).join('')+'</section>';
+}
 function showProject(p,all){
   const idx=all.indexOf(p),n=p.screens.length;
   const dots=all.length<=7?'<div class="dots">'+all.map((a,i)=>'<button data-go="'+a.id+'" aria-label="'+html(a.name)+'" aria-current="'+(idx===i)+'"></button>').join('')+'</div>':count(idx,all.length);
@@ -78,8 +95,7 @@ function showGallery(all,types){
   strip.scrollLeft=active.offsetLeft-(strip.clientWidth-active.offsetWidth)/2;
 }
 function render(){
-  $('#byProject').setAttribute('aria-pressed',!compare);
-  $('#byScreen').setAttribute('aria-pressed',compare);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===mode));
   $('#saved').setAttribute('aria-pressed',onlySaved);
   const all=list(),types=Catalog.types(all);
   $('#categoryText').textContent=category.value||'全部分类';
@@ -92,10 +108,12 @@ function render(){
   const p=all.find(a=>a.id===current)||all[0];
   if(current!==p.id||p.screens.length<=3)album=false;
   current=p.id;
-  if(compare)showGallery(all,types);else showProject(p,all);
+  if(mode==='overview')showOverview(all);
+  else if(mode==='byScreen')showGallery(all,types);
+  else showProject(p,all);
 }
 function sequence(){
-  return compare?Catalog.entries(list(),screen):Catalog.entries([projects[current]]);
+  return mode==='byScreen'?Catalog.entries(list(),screen):Catalog.entries([projects[current]]);
 }
 function step(delta){
   const all=list();if(!all.length)return;
@@ -104,7 +122,7 @@ function step(delta){
     pop=slides[(idx+delta+slides.length)%slides.length];
     drawZoom();return;
   }
-  if(compare){
+  if(mode==='byScreen'){
     const types=Catalog.types(all);
     screen=types[(types.indexOf(screen)+delta+types.length)%types.length];
   }else{
@@ -125,19 +143,60 @@ function drawZoom(){
 }
 viewer.onclose=()=>pop=null;
 function reset(){
-  onlySaved=false;compare=false;album=false;current=0;screen='';category.value='';$('#filter').hidden=true;$('#query').value='';render();
+  onlySaved=false;album=false;current=0;screen='';category.value='';$('#filter').hidden=true;$('#query').value='';overviewY=0;render();
 }
-category.onchange=()=>{album=false;render()};
-$('#home').onclick=reset;
-$('#saved').onclick=()=>{onlySaved=!onlySaved;render()};
-$('#byProject').onclick=()=>{compare=false;render()};
-$('#byScreen').onclick=()=>{compare=true;render()};
+function positionPicker(){
+  if(!desktop.matches){picker.removeAttribute('style');return}
+  const rect=category.getBoundingClientRect();
+  picker.style.left=Math.max(12,Math.min(rect.left,innerWidth-324))+'px';
+  picker.style.top=Math.max(12,Math.min(rect.bottom+8,innerHeight-picker.offsetHeight-12))+'px';
+}
+category.onclick=()=>{
+  const matching=list('');
+  const counts=Catalog.categoryCounts(projects,matching);
+  choices.innerHTML=[['',matching.length],...counts].map(([value,n])=>{
+    const selected=category.value===value;
+    return `<button value="${html(value)}" aria-pressed="${selected}">
+      <span>${html(value||'全部分类')}</span><small>${n}</small>${selected?icon('check',18):''}
+    </button>`;
+  }).join('');
+  const active=choices.querySelector('[aria-pressed=true]');
+  active.autofocus=true;
+  category.setAttribute('aria-expanded','true');
+  picker.showModal();
+  positionPicker();
+  active.scrollIntoView({block:'nearest'});
+};
+window.addEventListener('resize',()=>{if(picker.open)positionPicker()});
+picker.onclose=()=>category.setAttribute('aria-expanded','false');
+picker.onclick=e=>{if(e.target===picker)picker.close()};
+$('#closePicker').onclick=()=>picker.close();
+choices.onclick=e=>{
+  const choice=e.target.closest('button');if(!choice)return;
+  picker.close();
+  if(category.value===choice.value)return;
+  category.value=choice.value;album=false;overviewY=0;render();
+};
+choices.onkeydown=e=>{
+  const buttons=[...choices.children],i=buttons.indexOf(e.target),n=buttons.length;
+  const moves={ArrowUp:(i+n-1)%n,ArrowDown:(i+1)%n,Home:0,End:n-1};
+  if(Object.hasOwn(moves,e.key)){e.preventDefault();buttons[moves[e.key]].focus()}
+};
+$('#home').onclick=()=>{mode='byProject';reset()};
+$('#saved').onclick=()=>{onlySaved=!onlySaved;overviewY=0;render()};
+function changeMode(next){
+  if(mode==='overview')overviewY=window.scrollY;
+  mode=next;
+  render();
+  window.scrollTo(0,next==='overview'?overviewY:0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>changeMode(b.id));
 $('#search').onclick=()=>{
   if(!$('#filter').hidden){$('#dismiss').click();return}
   $('#filter').hidden=false;$('#query').focus();
 };
-$('#query').oninput=render;
-$('#dismiss').onclick=()=>{$('#query').value='';$('#filter').hidden=true;render();$('#search').focus()};
+$('#query').oninput=()=>{overviewY=0;render()};
+$('#dismiss').onclick=()=>{overviewY=0;$('#query').value='';$('#filter').hidden=true;render();$('#search').focus()};
 document.addEventListener('error',e=>{
   if(e.target.tagName!=='IMG')return;
   const span=document.createElement('span');span.className='missing';
@@ -155,9 +214,9 @@ document.addEventListener('touchend',e=>{
   }
 },{passive:true});
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT')return;
+  if(picker.open)return;
   if(e.target.tagName==='INPUT'){if(e.key==='Escape')$('#dismiss').click();return}
-  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+  if(mode!=='overview'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -168,7 +227,7 @@ document.addEventListener('click',e=>{
     const [id,s]=d.zoom.split(',').map(Number);pop={id,s};drawZoom();viewer.showModal();
   }
   if('step'in d)step(+d.step);
-  if('go'in d){current=+d.go;compare=false;album=false;render();window.scrollTo(0,0)}
+  if('go'in d){current=+d.go;album=false;changeMode('byProject');$('#byProject').focus({preventScroll:true})}
   if('album'in d){album=!album;render()}
   if('screen'in d){screen=Catalog.types(list())[+d.screen];render()}
   if('save'in d){
@@ -186,11 +245,6 @@ async function init(){
   try {
     const data=window.DESIGN_HUB_PREVIEW??await fetch('./data/projects.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
     projects=Catalog.validate(data);
-    category.add(new Option('全部分类',''));
-    for(const value of Catalog.categories(projects)){
-      const n=projects.filter(p=>p.category===value).length;
-      category.add(new Option(value+' · '+n,value));
-    }
     $('.catalog-bar').hidden=false;
     render();
   }catch(error){

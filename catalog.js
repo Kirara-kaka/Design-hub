@@ -27,6 +27,12 @@ const Catalog = (() => {
   }
   const count = all => all.reduce((n,p)=>n+p.screens.length,0);
   const categories = all => [...new Set(all.map(p => p.category))];
+  // Keep every category available even when a search or saved filter has no matches.
+  function categoryCounts(all,matching) {
+    const counts=new Map(categories(all).map(name=>[name,0]));
+    for(const p of matching)counts.set(p.category,counts.get(p.category)+1);
+    return counts;
+  }
   const types = all => [...new Set(all.flatMap(p=>p.screens.map(s=>s.type)))];
   function entries(all, type) {
     return all.flatMap(p => p.screens.flatMap((s,i) =>
@@ -38,6 +44,6 @@ const Catalog = (() => {
       (!category || p.category===category) && (!saved || saved.has(p.repo)) &&
       [p.name,p.repo,p.category,...p.screens.flatMap(s=>[s.type,s.title||''])].some(t=>t.toLowerCase().includes(term)));
   }
-  return {validate, count, categories, types, entries, filter};
+  return {validate, count, categories, categoryCounts, types, entries, filter};
 })();
 if (typeof module !== 'undefined') module.exports=Catalog;

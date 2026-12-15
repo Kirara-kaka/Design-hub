@@ -24,6 +24,7 @@
       Design Hub
     </button>
     <nav aria-label="浏览方式">
+      <button id="overview" aria-pressed="false"><i data-icon="overview"></i>总览</button>
       <button id="byProject" aria-pressed="true"><i data-icon="layers"></i>按项目</button>
       <button id="byScreen" aria-pressed="false"><i data-icon="grid"></i>按页面</button>
     </nav>
@@ -35,12 +36,18 @@
   </header>
   <div id="filter" hidden><input id="query" type="search" aria-label="搜索项目、分类或页面" placeholder="搜索项目、分类或页面" autocomplete="off"><button id="dismiss">收起</button></div>
   <div class="catalog-bar" hidden>
-    <label class="choose"><i data-icon="sliders"></i><span id="categoryText">全部分类</span><i data-icon="down"></i>
-      <select id="category" aria-label="项目分类"></select>
-    </label>
+    <button class="choose" id="category" aria-haspopup="dialog" aria-controls="categoryPicker" aria-expanded="false">
+      <i data-icon="sliders"></i><span id="categoryText">全部分类</span><i data-icon="down"></i>
+    </button>
     <span id="counts" aria-live="polite"></span>
   </div>
   <main><p class="status">正在打开图鉴…</p></main>
+  <dialog id="categoryPicker" aria-labelledby="pickerTitle">
+    <div class="picker-body">
+      <div class="picker-title"><h2 id="pickerTitle">项目分类</h2><button class="round" id="closePicker" aria-label="关闭分类"><i data-icon="close"></i></button></div>
+      <div id="choices"></div>
+    </div>
+  </dialog>
   <dialog id="viewer" aria-label="截图预览"></dialog>
   <div role="status" class="toast" hidden></div>
   <noscript>请启用 JavaScript 浏览图鉴。</noscript>
