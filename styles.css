@@ -269,10 +269,68 @@ dialog::backdrop{background:var(--mantle)}
 .backup-actions button{flex:1;padding:0 8px}
 #exportSaved{background:var(--panel);color:var(--text)}
 #exportSaved:disabled{opacity:.55;cursor:default}
-#backup[open]~main .project{min-height:0}
+#backup[open]~.motion-window .project{min-height:0}
 #retry{margin-top:14px}
 .mini .missing{display:grid;align-content:center;overflow-wrap:anywhere}
 .shot .missing{font-size:clamp(11px,2.8vw,14px);overflow-wrap:anywhere}
 .full .missing{text-align:center}
 .shot img,.mini img{background:var(--mantle)}
 @media(min-width:820px){#backup{max-width:1140px} .backup-actions{max-width:355px}}
+
+body{overflow-x:clip}
+nav{position:relative;isolation:isolate}
+#capsule{position:absolute;pointer-events:none;display:none;background:var(--panel);inset:4px auto 4px 0;z-index:-1;border-radius:26px}
+.motion nav button[aria-pressed=true]{background:transparent;color:var(--accent)}
+.motion #capsule{display:block}
+.motion .choose svg:last-child{transition:transform .2s ease}
+.motion #categoryPicker[open]{animation:none;transform-origin:12% 0}
+.motion #categoryPicker[open]::backdrop{animation:dimIn var(--dim,200ms) ease both}
+.motion #categoryPicker.dismiss[open]::backdrop{animation:dimOut var(--dim,180ms) ease both}
+@keyframes dimIn{from{opacity:0}to{opacity:1}}
+@keyframes dimOut{from{opacity:1}to{opacity:0}}
+.grip{display:none}
+@media(max-width:819px){
+ .motion .grip{display:grid;place-items:center;height:27px;margin:-12px 0 0;touch-action:none}
+ .motion .grip:after{content:'';width:36px;height:4px;border-radius:4px;background:var(--soft);opacity:.62}
+ .motion .picker-title{touch-action:none;user-select:none}
+}
+.motion #viewer,.motion #viewer::backdrop{background:transparent}
+.motion #viewer{isolation:isolate;overflow:hidden}
+.shade{position:absolute;inset:0;background:var(--mantle);z-index:-1;pointer-events:none}
+.full{position:relative}
+.motion .full img{transform-origin:center center}
+.motion .stage,.motion .full{touch-action:pan-y pinch-zoom}
+.depart{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3;contain:strict}
+.motion .shot img,.motion .mini img{background:transparent}
+.motion .shot:active{transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* Keep the viewport stable through short lists and intrinsic image changes. */
+main{overflow-anchor:none}
+@media(max-width:599px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gallery figure,.album figure{min-width:0;align-self:start}
+.gallery .shot,.album .shot{height:auto;aspect-ratio:9/20}
+.caption .open,.caption .open span{min-width:0}
+
+html{overflow-anchor:none}
+body{position:relative;display:flow-root;min-height:var(--scroll-floor,100svh)}
+.categories button:active,.pager button:active{transform:none}
+@media(max-width:819px){
+  .headline .meta{line-height:18px}
+  .headline .meta a{line-height:18px}
+}
+/* The optional platform label must not push the repository link onto a new row. */
+@media(max-width:480px){.headline .meta span{display:none}}
+@media(max-width:819px){
+  .headline .meta{column-gap:7px;flex-wrap:nowrap;white-space:nowrap}
+  .headline .meta a{margin-left:0}
+}
+
+/* Clip animation overflow locally. At the root overflow may propagate
+   to the viewport, leaving transformed content in the document width. */
+.motion-window{margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);overflow:hidden;overflow-x:clip;overflow-y:visible}
+body{--gutter:19px}
+@media(max-width:360px){body{--gutter:13px}}
+@media(min-width:820px){body{--gutter:5vw}}
+@media(min-width:820px){html{scrollbar-gutter:stable}}
